@@ -1,0 +1,137 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Input Hell · Web Dev Hell</title>
+  <meta name="description" content="Replay 8 web input bugs and see how to fix them. Compare broken and fixed JavaScript, step through events, and inspect your own keyboard input.">
+  <link rel="canonical" href="https://davidjeonkr.github.io/web-dev-hell/">
+  <link rel="icon" type="image/svg+xml" href="./favicon.svg">
+  <meta property="og:type" content="website">
+  <meta property="og:site_name" content="Web Dev Hell">
+  <meta property="og:title" content="Input Hell · Web Dev Hell">
+  <meta property="og:description" content="Replay 8 web input bugs and see how to fix them.">
+  <meta property="og:url" content="https://davidjeonkr.github.io/web-dev-hell/">
+  <meta property="og:image" content="https://davidjeonkr.github.io/web-dev-hell/assets/social.png">
+  <meta property="og:image:width" content="1200">
+  <meta property="og:image:height" content="630">
+  <meta name="twitter:card" content="summary_large_image">
+  <meta name="twitter:title" content="Input Hell · Web Dev Hell">
+  <meta name="twitter:description" content="Replay 8 web input bugs and see how to fix them.">
+  <meta name="twitter:image" content="https://davidjeonkr.github.io/web-dev-hell/assets/social.png">
+  <link rel="stylesheet" href="./style.css">
+  <script defer src="./cases.js"></script>
+  <script defer src="./ui.js"></script>
+  <script defer src="./live.js"></script>
+</head>
+<body>
+  <svg width="0" height="0" style="position:absolute" aria-hidden="true">
+    <symbol id="copy" viewBox="0 0 24 24"><rect x="9" y="9" width="12" height="12" rx="2"/><path d="M5 15H3V3h12v2"/></symbol>
+    <symbol id="external" viewBox="0 0 24 24"><path d="M5 19 19 5M6 5h13v13"/></symbol>
+    <symbol id="cross" viewBox="0 0 24 24"><path d="m6 6 12 12M6 18 18 6"/></symbol>
+    <symbol id="arrow" viewBox="0 0 24 24"><path d="m9 5 7 7-7 7"/></symbol>
+  </svg>
+  <a href="#example" class="skip">Skip to example</a>
+  <header>
+    <div class="wrap top">
+      <div class="brand">
+        <img src="./favicon.svg" width="24" height="24" alt="">Web Dev Hell
+      </div>
+      <button id="inspect" type="button" aria-haspopup="dialog">
+        <svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><rect x="1" y="5" width="22" height="15" rx="3"/><path d="M5 9h.2m3.3 0h.2m3.3 0h.2m3.3 0h.2m3.3 0h.2M5 12h.2m3.3 0h.2m3.3 0h.2m3.3 0h.2m3.3 0h.2M8 16h8"/></svg>
+        Live inspector
+      </button>
+      <a class="author" href="https://github.com/DavidJeonKr" target="_blank" rel="noopener noreferrer">Yeongho Jeon (ZeroJ) <svg class="icon" aria-hidden="true"><use href="#external"/></svg></a>
+    </div>
+  </header>
+  <main class="wrap">
+    <aside>
+      <svg class="mascot" viewBox="0 0 102 46" shape-rendering="crispEdges" aria-hidden="true">
+        <g fill="#dacffc"><path d="M6 41h5v-2h14v-2h50v2h14v2h6v2H83v1H21v-1H6z"/><path d="M4 27h5v-3h4v2h2v5H4zM81 33v-6h4v-3h5v3h3v3h5v3z"/></g>
+        <path fill="#f57942" d="M22 4h2v3h3v2h-3v3h-2V9h-3V7h3zm56 9h2v3h3v2h-3v3h-2v-3h-3v-2h3zM12 17h2v2h-2zm73-9h2v2h-2z"/>
+        <path fill="#7145de" d="m2 13 7 4v-4l9 8-7-4v4zm97 5-6 4v-5l-8 6 6-9v5zM29 0h2v5h-2zm38 0h2v5h-2z"/>
+        <path fill="#302049" d="M32 29h-5v-2h-3v-3h-2V11h3v3h3v2h3v-4h2V9h3V7h4V5h6V4h10v1h6v2h4v2h3v3h2v4h3v-2h3v-3h3v13h-2v3h-3v2h-5v4h-4v5H36v-5h-4z"/>
+        <path fill="#9458fa" d="M34 29V14h2v-3h3V9h4V8h5V7h7v1h6v1h3v2h3v3h2v15h-4v5H38v-5z"/>
+        <path fill="#c398ff" d="M36 15v-3h3V10h4V9h5V8h6v2h-6v1h-5v2h-4v2zM24 17h2v2h5v5h-4v-2h-3zm54 0h-2v2h-5v5h4v-2h3z"/>
+        <path fill="#6933c8" d="M34 20h2v7h3v3h23v-3h4v-9h3v12h-4v4H37v-4h-3z"/>
+        <path fill="#302049" d="M37 16h3v2h4v2h3v5h-7v-2h-3zm28 0h-3v2h-4v2h-3v5h7v-2h3zM46 27h3v1h4v-1h3v3H46z"/>
+        <path fill="#fff" d="M39 20h3v2h3v1h-6zm24 0h-3v2h-3v1h6z"/>
+        <path fill="#302049" d="M24 42v-6h2v-4h4v-3h5v-2h6v2h3v3h14v-3h3v-2h6v2h5v3h4v4h2v6z"/>
+        <path fill="#af78ff" d="M32 34v-3h4v-2h4v2h2v3zm28 0v-3h2v-2h4v2h4v3z"/>
+        <path fill="#79649f" d="M26 37h50v3H26z"/>
+        <path fill="#fff" d="M28 34h4v3h-4zm6 1h4v2h-4zm6 0h4v2h-4zm6-1h4v3h-4zm6 0h4v3h-4zm6 1h4v2h-4zm6 0h4v2h-4zm6-1h4v3h-4z"/>
+      </svg>
+      <div class="intro">
+        <div class="volume"><h1>Input Hell</h1><span>Vol. 01</span></div>
+        <p>Replay 8 web input bugs and see how to fix them.</p>
+      </div>
+      <details id="index" open>
+        <summary>Browse examples</summary>
+        <nav aria-label="Input Hell examples"></nav>
+      </details>
+    </aside>
+    <article id="example" tabindex="-1" aria-labelledby="title">
+      <div class="row meta">
+        <span id="language"></span><span id="position"></span>
+        <div class="pager">
+          <a id="prev" aria-label="Previous example"><svg class="icon" aria-hidden="true"><use href="#arrow"/></svg></a>
+          <a id="next" aria-label="Next example"><svg class="icon" aria-hidden="true"><use href="#arrow"/></svg></a>
+        </div>
+      </div>
+      <h2 id="title" aria-live="polite"></h2>
+      <p id="description"></p>
+      <section class="player" aria-label="Simulated input comparison">
+        <div class="row demo">
+          <strong>Scripted demo</strong>
+          <button id="share" type="button"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><path d="m9 15 6-6M8 10l-4 4a4.25 4.25 0 0 0 6 6l4-4m2-2 4-4a4.25 4.25 0 0 0-6-6l-4 4"/></svg>Copy example link</button>
+        </div>
+        <div class="comparison">
+          <section class="broken"><h3><svg class="icon" aria-hidden="true"><use href="#cross"/></svg>Broken</h3><div id="broken" class="output"></div></section>
+          <section class="fixed"><h3><svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><path d="m5 12 5 5 9-10"/></svg>Fixed</h3><div id="fixed" class="output"></div></section>
+        </div>
+        <div class="row controls">
+          <button id="play" type="button"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M6 4v16l13-8z"/></svg><span>Replay</span></button>
+          <button id="step" type="button"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M5 5v14l10-7zM19 5v14"/></svg>Step</button>
+          <button id="reset" type="button"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 4v6h6M4 10a8 8 0 1 1 1 7"/></svg>Reset</button>
+          <span id="counter"></span>
+        </div>
+        <div class="log">
+          <div class="row"><h3>Event log</h3><button type="button" id="fixture"><svg class="icon" aria-hidden="true"><use href="#copy"/></svg>Copy fixture JSON</button></div>
+          <ol id="events"></ol>
+        </div>
+        <div class="sr" id="announcement" role="status"></div>
+      </section>
+      <section class="reason">
+        <div class="row"><h3>Why it breaks</h3><a id="source" target="_blank" rel="noopener noreferrer">Source <svg class="icon" aria-hidden="true"><use href="#external"/></svg></a></div>
+        <p id="cause"></p>
+        <div class="snippet">
+          <div class="row">
+            <div class="variants" role="group" aria-label="JavaScript version">
+              <button type="button" id="before" aria-pressed="false">Before</button>
+              <button type="button" id="fix" aria-pressed="true">Fixed</button>
+            </div>
+            <button id="copy-code" type="button"><svg class="icon" aria-hidden="true"><use href="#copy"/></svg><span>Copy fixed code</span></button>
+          </div>
+          <pre tabindex="0" aria-label="JavaScript example"><code></code></pre>
+        </div>
+      </section>
+    </article>
+  </main>
+  <footer class="wrap row">
+    <a class="author" href="https://github.com/DavidJeonKr" target="_blank" rel="noopener noreferrer">By Yeongho Jeon (ZeroJ) <svg class="icon" aria-hidden="true"><use href="#external"/></svg></a>
+    <a class="star" href="https://github.com/DavidJeonKr/web-dev-hell" target="_blank" rel="noopener noreferrer"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><path d="m12 2 3 6 7 1-5 5 1 7-6-3-6 3 1-7-5-5 7-1z"/></svg>Star on GitHub</a>
+  </footer>
+  <dialog aria-labelledby="inspector-title">
+    <section>
+      <div class="row"><h2 id="inspector-title">Live input inspector</h2><button type="button" id="close" aria-label="Close inspector"><svg class="icon" aria-hidden="true"><use href="#cross"/></svg></button></div>
+      <p>Use your own keyboard or input method to see this browser’s events. The gallery uses scripted examples, not an operating system emulator. This inspector doesn’t save or send your input.</p>
+      <label for="live-input">Type here</label>
+      <textarea id="live-input" autofocus rows="3" autocomplete="off" spellcheck="false" placeholder="Try 한국어, 日本語 or 中文"></textarea>
+      <div class="row"><h3>Live events</h3><button id="live-clear" type="button">Clear</button></div>
+      <ol id="live-events" tabindex="0" aria-label="Live browser events"></ol>
+    </section>
+  </dialog>
+  <div id="toast" role="status"></div>
+  <noscript>Enable JavaScript to explore Input Hell.</noscript>
+</body>
+</html>
