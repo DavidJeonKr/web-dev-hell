@@ -94,7 +94,7 @@
     {
       id: 'early-send', language: 'Korean', title: 'Enter sends too soon',
       description: 'A chat shortcut sends the draft while the keyboard is still composing it. Press Enter again and the message goes out twice.',
-      cause: 'In this model the draft stays in the field after a premature send. Let the input method (IME) handle Enter during composition. Check this predicate before cancelling the default action or sending.',
+      cause: 'In this replay, the first Enter confirms the text while isComposing is true. The broken shortcut sends it without clearing the draft. Safari can deliver compositionend before the Enter keydown, so isComposing can already be false. The Japanese replay shows why the fix also checks keyCode 229.',
       before: `function canSend(event) {
     return event.key === 'Enter' && !event.shiftKey;
   }`,
@@ -104,7 +104,7 @@
     {
       id: 'candidate', language: 'Japanese', title: 'A conversion leaks into chat',
       description: 'Enter should confirm 日本語, not send the previous reading にほんご. This trace models a shortcut reading stale app state.',
-      cause: 'Some browsers report the confirming key after composition ends. isComposing alone can miss it. The legacy 229 check is a fallback for IME-handled keys, not a universal test. Verify on your target keyboards.',
+      cause: 'Safari can deliver compositionend before the confirming Enter keydown. That can happen with Korean input too. Here, isComposing is already false, so the fix checks for 229 in the deprecated keyCode property as a fallback. Test on your target keyboards.',
       before: `function canSend(event) {
     return event.key === 'Enter' && !event.shiftKey &&
       !event.isComposing;
