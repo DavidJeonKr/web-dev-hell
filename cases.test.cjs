@@ -9,8 +9,8 @@ runInNewContext(source, { window });
 const cases = new Map(window.inputCases.map(example => [example.id, example]));
 
 test('each URL identifies a distinct replay with a useful final comparison', () => {
-  assert.equal(window.inputCases.length, 8);
-  assert.equal(cases.size, 8);
+  assert.equal(window.inputCases.length, 9);
+  assert.equal(cases.size, 9);
   for (const [id, example] of cases) {
     assert.match(id, /^[a-z-]+$/);
     assert.equal(new URL(example.source).protocol, 'https:');
@@ -43,6 +43,78 @@ test('broken recipes reproduce the mistakes shown beside the fixes', () => {
   field.value = 'bei';
   field.dispatchEvent(Object.assign(new Event('input'), { isComposing: true }));
   assert.deepEqual(queries, ['bei']);
+});
+
+test('Pinyin draft trimming starts beyond two characters and still allows deletion', () => {
+  const { before } = cases.get('pinyin-limit');
+  const trimDraft = runInNewContext(`${before}; trimDraft`);
+  const field = Object.assign(new EventTarget(), { readOnly: false });
+  const writes = [];
+  let value = 'zh';
+  Object.defineProperty(field, 'value', {
+    get() { return value; },
+    set(text) { writes.push(text); value = text; }
+  });
+  const counter = {};
+  trimDraft(field, counter);
+  field.dispatchEvent(Object.assign(new Event('input'), { isComposing: true }));
+  assert.deepEqual(writes, []);
+  assert.equal(counter.textContent, '2/2');
+  assert.equal(field.readOnly, false);
+  value = 'zho';
+  field.dispatchEvent(Object.assign(new Event('input'), { isComposing: true }));
+  assert.deepEqual(writes, ['zh']);
+  assert.equal(counter.textContent, '2/2');
+  assert.equal(field.readOnly, false);
+  value = 'z';
+  field.dispatchEvent(new Event('input'));
+  assert.equal(field.value, 'z');
+  assert.equal(counter.textContent, '1/2');
+});
+
+test('Pinyin replay ends the broken trace at zho while the fixed trace reaches 中国', () => {
+  const { steps } = cases.get('pinyin-limit');
+  assert.equal(steps[0].broken, 'z · 1/2');
+  assert.equal(steps[1].broken, 'zh · 2/2');
+  assert.equal(steps[2].input.value, 'zho');
+  assert.ok(steps.slice(2).every(step => step.broken === 'zh · 2/2 · trimmed'));
+  assert.deepEqual(Array.from(steps, step => step.fixed), [
+    'z · 0/2', 'zh · 0/2', 'zho · 0/2', 'zhong · 0/2', '中 · 1/2', '中guo · 1/2', '中国 · 2/2'
+  ]);
+});
+
+test('Pinyin counter validates commits and ordinary edits without locking or trimming', () => {
+  const { code } = cases.get('pinyin-limit');
+  const watchLimit = runInNewContext(`${code}; watchLimit`);
+  const field = Object.assign(new EventTarget(), {
+    value: '', readOnly: false, setCustomValidity(error) { this.error = error; }
+  });
+  const counter = {};
+  watchLimit(field, counter);
+  field.value = 'zhong';
+  field.dispatchEvent(Object.assign(new Event('input'), { isComposing: true }));
+  assert.equal(counter.textContent, '0/2');
+  field.value = '中国人';
+  field.dispatchEvent(new Event('compositionend'));
+  assert.match(counter.textContent, /^3\/2/);
+  assert.equal(field.value, '中国人');
+  assert.equal(field.readOnly, false);
+  assert.ok(field.error);
+  assert.equal(counter.textContent, `3/2 · ${field.error}`);
+  field.value = '中👩🏽‍💻';
+  field.dispatchEvent(new Event('input'));
+  assert.equal(counter.textContent, '2/2');
+  assert.equal(field.error, '');
+  assert.equal(field.readOnly, false);
+});
+
+test('Pinyin replay finishes without Intl.Segmenter when the gallery loads', () => {
+  const window = {};
+  runInNewContext(source, { window, Intl: {} });
+  assert.equal(window.inputCases.length, 9);
+  const last = window.inputCases.find(example => example.id === 'pinyin-limit').steps.at(-1);
+  assert.equal(last.broken, 'zh · 2/2 · trimmed');
+  assert.equal(last.fixed, '中国 · 2/2');
 });
 
 test('Enter confirms composition before sending, including the 229 fallback', () => {

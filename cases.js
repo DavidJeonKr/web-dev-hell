@@ -49,6 +49,65 @@
     return steps;
   }
 
+  function trimDraft(field, counter) {
+    field.addEventListener('input', () => {
+      if (field.value.length > 2) field.value = field.value.slice(0, 2);
+      counter.textContent = `${field.value.length}/2`;
+    });
+  }
+
+  function watchLimit(field, counter) {
+    const parts = new Intl.Segmenter(undefined, { granularity: 'grapheme' });
+    function validate(event) {
+      if (event?.isComposing) return;
+      const count = Array.from(parts.segment(field.value)).length;
+      const error = count > 2 ? 'Use at most two characters.' : '';
+      counter.textContent = `${count}/2${error ? ' · ' + error : ''}`;
+      field.setCustomValidity(error);
+    }
+    field.addEventListener('input', validate);
+    field.addEventListener('compositionend', validate);
+    validate();
+  }
+
+  function limitSteps() {
+    function replayField() {
+      const listeners = new Map();
+      return {
+        value: '',
+        addEventListener(type, listener) { listeners.set(type, listener); },
+        setCustomValidity() {},
+        dispatch(input) {
+          this.value = input.value;
+          listeners.get(input.type)?.(input);
+        }
+      };
+    }
+    const broken = replayField();
+    let trimmed = false;
+    const editable = replayField();
+    const draft = {};
+    const committed = { textContent: '0/2' };
+    trimDraft(broken, draft);
+    if (Intl.Segmenter) watchLimit(editable, committed);
+    return ['z', 'zh', 'zho', 'zhong', '中', '中guo', '中国'].map(value => {
+      const isComposing = value !== '中' && value !== '中国';
+      const type = isComposing ? 'input' : 'compositionend';
+      const input = { type, isComposing, value };
+      if (!trimmed) {
+        broken.dispatch(input);
+        trimmed = broken.value !== value;
+      }
+      if (Intl.Segmenter) editable.dispatch(input);
+      else if (!isComposing) committed.textContent = `${value.length}/2`;
+      return {
+        event: `${type} · ${value}${isComposing ? ' (composing)' : ''}`, input,
+        broken: `${broken.value} · ${draft.textContent}${trimmed ? ' · trimmed' : ''}`,
+        fixed: `${value} · ${committed.textContent}`
+      };
+    });
+  }
+
   function shouldRemoveTag(event, value) {
     return event.key === 'Backspace' && value === '' &&
       !event.isComposing && event.keyCode !== 229;
@@ -180,6 +239,13 @@
       steps: ['Lin', '小明', '明'].map(input => ({
         event: `Submit · ${input}`, input, broken: input.length >= 2 ? `Welcome, ${input}` : 'Too short', fixed: acceptName(input) ? `Welcome, ${input}` : 'Required'
       }))
+    },
+    {
+      id: 'pinyin-limit', language: 'Chinese', title: 'Pinyin hits the limit',
+      description: 'A custom input handler trims zho back to zh before you can finish typing zhong for 中, even though 中国 fits.',
+      cause: 'This replay models composition stopping at zho after the trim. Only the fixed trace continues. Browser behavior varies, and this is not native maxlength. The fix uses Intl.Segmenter to count committed graphemes on ordinary input and compositionend. Flag excess text as invalid without changing it or blocking edits.',
+      before: trimDraft.toString(), code: watchLimit.toString(),
+      source: mdn + 'API/Element/compositionend_event', steps: limitSteps()
     }
   ];
 })();

@@ -6,7 +6,7 @@ One press of Enter confirms a word. The next sends it. What happens if your chat
 
 [![A scripted Korean chat replay: the broken handler sends 안녕하세요 twice, while the fixed handler sends it once.](assets/replay.gif)](https://davidjeonkr.github.io/web-dev-hell/#early-send)
 
-## Eight bugs you can step through
+## Nine bugs you can step through
 
 Pick a row in the event log to see exactly where the results diverge. Compare the JavaScript before and after the fix, or copy the example as a JSON fixture for your tests.
 
@@ -20,6 +20,7 @@ Pick a row in the event log to see exactly where the results diverge. Compare th
 | [Avatar initials](https://davidjeonkr.github.io/web-dev-hell/#graphemes) | A single code point can be just part of a flag or a joined emoji. |
 | [Arabic-Indic digits](https://davidjeonkr.github.io/web-dev-hell/#digits) | Removing non-ASCII digits erases the entire code. |
 | [Given names](https://davidjeonkr.github.io/web-dev-hell/#names) | A two-character minimum rejects 明. |
+| [Pinyin character limit](https://davidjeonkr.github.io/web-dev-hell/#pinyin-limit) | A counter cuts `zho` back to `zh` before you can choose 中, even though 中国 fits. |
 
 ### Scripted replay vs. your keyboard
 
